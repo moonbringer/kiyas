@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banka Karşılaştırma Panosu (Solo)</title>
+<style>
+:root{
+  --font-anthropic-sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-anthropic-serif: Georgia,"Times New Roman",serif;
+  --color-fg:#1f1e1d; --color-fg-muted:#6b6a66; --color-bg:#ffffff; --color-panel:#f6f5f2; --color-border-line:#e3e1dc;
+  --color-ok:#1f7a4d; --color-warn:#b26b00; --color-bad:#b3261e;
+  --cds-font-size-caption:12px; --cds-font-size-body:14px; --cds-font-size-heading:18px; --cds-font-size-title:26px;
+  --cds-font-weight-medium:600;
+  --cds-gap-xs:4px; --cds-gap-sm:8px; --cds-gap-md:12px; --cds-gap-lg:16px; --cds-gap-xl:24px;
+  --cds-pad-xs:4px; --cds-pad-sm:8px; --cds-pad-md:12px; --cds-pad-lg:16px; --cds-pad-xl:24px;
+  --cds-radius:8px;
+  --c-accent:#2f6fb2; --cds-chart-muted:#c9c6bf; --cds-chart-status-critical:#c2410c;
+  --cds-chart-grid:#ecebe7; --cds-chart-axis:#bdbab3; --cds-chart-reference:#55534e; --cds-text-secondary:#6b6a66;
+  --cds-surface-popover:#ffffff; --cds-border:#dcdad4; --cds-shadow-popover:0 6px 20px rgba(0,0,0,.12);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --color-fg:#ecebe7; --color-fg-muted:#a3a19b; --color-bg:#1c1b1a; --color-panel:#262523; --color-border-line:#3a3936;
+    --color-ok:#4caf7d; --color-bad:#e5675e; --c-accent:#6ea8e8; --cds-chart-muted:#55534e; --cds-chart-grid:#2f2e2c; --cds-chart-axis:#55534e;
+    --cds-chart-reference:#c9c6bf; --cds-text-secondary:#a3a19b; --cds-surface-popover:#262523; --cds-border:#3a3936; }
+}
+html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans);font-size:14px}
+#dash-root{max-width:1600px;margin:0 auto;padding:24px 20px 40px}
+.dash-select{appearance:none;-webkit-appearance:none;font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg);
+  background-color:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:6px 30px 6px 10px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;min-height:34px;box-sizing:border-box;display:inline-block}
+.dash-skeleton{color:transparent!important;background:var(--color-panel);border-radius:4px}
+.bk-footer{margin-top:28px;font-size:12px;color:var(--color-fg-muted)}
+</style>
+</head>
+<body>
+<div id="dash-root">
+<style>
+.bk{font-family:var(--font-anthropic-sans);color:var(--color-fg);display:flex;flex-direction:column;gap:var(--cds-gap-xl)}
+.bk h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.bk h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.bk h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-lg) 0 var(--cds-gap-xs)}
+.bk-sub,.bk-note{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:var(--cds-gap-xs) 0 0}
+.bk-lead{font-size:var(--cds-font-size-body);margin:var(--cds-gap-sm) 0 0;max-width:62rem;line-height:1.5}
+.bk-controls{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:flex-end}
+.bk-controls label{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.bk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-sm)}
+.bk-kpi{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-md)}
+.bk-kpi-l{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.bk-kpi-v{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin-top:4px;min-height:1.2em}
+.bk-kpi-d{font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums;min-height:1.2em}
+.bk-scroll{overflow-x:auto;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);min-height:120px}
+.bk-table{border-collapse:separate;border-spacing:0;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums;width:max-content;min-width:100%}
+.bk-table th,.bk-table td{padding:5px 9px;border-bottom:1px solid var(--color-border-line);text-align:right;white-space:nowrap;vertical-align:top}
+.bk-table thead th{position:sticky;top:0;background:var(--color-panel);font-weight:var(--cds-font-weight-medium);vertical-align:bottom;z-index:1}
+.bk-table .bk-mcol{position:sticky;left:0;background:var(--color-bg);text-align:left;z-index:2;min-width:220px;max-width:260px;white-space:normal}
+.bk-table thead .bk-mcol{background:var(--color-panel);z-index:3}
+.bk-table tr.bk-sec td{background:var(--color-panel);font-weight:var(--cds-font-weight-medium);text-align:left;color:var(--color-fg)}
+.bk-table tr.bk-sec td.bk-mcol{background:var(--color-panel)}
+.bk-table .bk-tot{border-right:2px solid var(--color-border-line)}
+.bk-grp{display:block;font-weight:400;color:var(--color-fg-muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.bk-d{display:block;font-size:10px}
+.bk-good{background:color-mix(in srgb,var(--color-ok) 13%,transparent)}
+.bk-bad{background:color-mix(in srgb,var(--color-bad) 11%,transparent)}
+.bk-up{color:var(--color-ok)}.bk-down{color:var(--color-bad)}.bk-neu{color:var(--color-fg-muted)}
+.bk-na{color:var(--color-fg-muted)}
+.bk-chartbox{position:relative;min-height:320px}
+.bk-chart svg text{font-size:var(--cds-font-size-caption);fill:var(--cds-text-secondary)}
+.bk-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 9px;font-size:var(--cds-font-size-caption);white-space:nowrap;display:none;z-index:5}
+.bk-legend{display:flex;gap:var(--cds-gap-md);flex-wrap:wrap;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:var(--cds-gap-xs)}
+.bk-sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bk-hl{font-size:var(--cds-font-size-caption)}
+.bk-hl td,.bk-hl th{text-align:left}
+.bk-hl .bk-strong{font-weight:var(--cds-font-weight-medium)}
+.bk details{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.bk details summary{cursor:pointer;color:var(--color-fg)}
+.bk details dl{display:grid;grid-template-columns:minmax(160px,240px) 1fr;gap:4px 14px}
+.bk details dt{color:var(--color-fg)}
+.bk details dd{margin:0}
+.bk-field{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.bk-ms{position:relative}
+.bk-ms>summary{list-style:none;cursor:pointer;min-width:230px;color:var(--color-fg);font-size:var(--cds-font-size-body)}
+.bk-ms>summary::-webkit-details-marker{display:none}
+.bk-ms-panel{position:absolute;top:calc(100% + 4px);left:0;z-index:20;background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);box-shadow:var(--cds-shadow-popover);padding:var(--cds-pad-sm);min-width:260px;max-height:380px;overflow:auto;color:var(--color-fg)}
+.bk-ms-quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.bk-ms-quick button{font:inherit;font-size:var(--cds-font-size-caption);padding:3px 8px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-panel);color:var(--color-fg);cursor:pointer}
+.bk-ms-g{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--color-fg-muted);margin:6px 0 2px}
+.bk-ms-item{display:flex;align-items:center;gap:6px;padding:2px 0;font-size:var(--cds-font-size-caption);cursor:pointer}
+.bk-tabs{display:flex;gap:4px;border-bottom:1px solid var(--color-border-line);flex-wrap:wrap}
+.bk-tabs button{font:inherit;font-size:var(--cds-font-size-body);background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;color:var(--color-fg-muted);cursor:pointer;margin-bottom:-1px}
+.bk-tabs button.bk-tab-on{color:var(--color-fg);border-bottom-color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.bk-tab{display:flex;flex-direction:column;gap:var(--cds-gap-xl)}
+.bk-tab[hidden]{display:none}
+.bk-satir-panel{min-width:330px;max-height:470px}
+.bk-ara{width:100%;box-sizing:border-box;font:inherit;font-size:var(--cds-font-size-caption);padding:6px 8px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);margin-bottom:4px}
+.bk-ms-sec{font-weight:var(--cds-font-weight-medium);margin-top:8px;border-top:1px solid var(--color-border-line);padding-top:6px}
+.bk-ms-child{padding-left:20px;color:var(--color-fg-muted)}
+.bk-link{font:inherit;background:none;border:0;padding:0;margin-left:6px;color:var(--color-fg-muted);text-decoration:underline;cursor:pointer;text-transform:none;letter-spacing:0}
+.bk-ms-empty{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);padding:6px 0}
+.bk-table td.bk-child{padding-left:26px;color:var(--color-fg-muted)}
+.bk-tog{font:inherit;background:none;border:0;padding:0 5px 0 0;cursor:pointer;color:var(--color-fg-muted)}
+.bk-btns{display:flex;gap:6px}
+.bk-btn{font:inherit;font-size:var(--cds-font-size-caption);padding:6px 10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-panel);color:var(--color-fg);cursor:pointer}
+.bk-spark{display:block}
+.bk-table th.bk-click{cursor:pointer}
+.bk-table th.bk-click:hover{text-decoration:underline}
+@media print{.bk-tabs{display:none}.bk-tab+.bk-tab{break-before:page}}
+@media print{.bk-scroll{overflow:visible}.bk-table{font-size:9px}.bk-table thead th,.bk-table .bk-mcol{position:static}}
+</style>
+<div class="bk">
+  <header>
+    <h1>Banka karşılaştırma panosu</h1>
+    <p class="bk-sub">Konsolide olmayan (solo) bağımsız denetim / sınırlı denetim raporları · tutarlar milyar TL (reklam milyon TL) · kaynak: TBB Veri Sistemi, TOM Katılım ve Hayat Finans için KAP</p>
+    <p class="bk-lead"><b data-draw="ld-donem" class="dash-skeleton">—</b> itibarıyla geleneksel 15 bankanın toplamında kredi büyümesi son 3 ayda <b data-draw="ld-kredi">—</b>, mevduat büyümesi <b data-draw="ld-mevduat">—</b>; NPL oranı <b data-draw="ld-npl">—</b>, SYR <b data-draw="ld-syr">—</b>. Son 3 ayda krediyi en hızlı büyüten geleneksel banka <b data-draw="ld-lider">—</b> (<b data-draw="ld-lider-v">—</b>), vadesiz oranını en çok artıran <b data-draw="ld-vad">—</b> (<b data-draw="ld-vad-v">—</b>).</p>
+  </header>
+
+  <nav class="bk-tabs" role="tablist" aria-label="Görünümler">
+    <button type="button" role="tab" data-tab="karsilastirma" aria-selected="true" class="bk-tab-on">Bankalar karşılaştırması</button>
+    <button type="button" role="tab" data-tab="banka" aria-selected="false">Tek banka · dönemler</button>
+  </nav>
+
+  <section id="karsilastirma" class="bk-tab">
+  <div class="bk-controls">
+    <label>Dönem (çeyrek sonu)
+      <select class="dash-select" id="bk-donem" data-draw="donem-sec" aria-label="Dönem" data-source="banks"></select>
+    </label>
+    <label>Hücrede değişim
+      <select class="dash-select" id="bk-karsi" aria-label="Karşılaştırma">
+        <option value="d3" selected>Önceki çeyreğe göre (3 ay)</option>
+        <option value="d6">2 çeyrek önceye göre (6 ay)</option>
+        <option value="d12">Geçen yılın aynı çeyreğine göre</option>
+        <option value="">Gösterme</option>
+      </select>
+    </label>
+    <div class="bk-field"><span>Bankalar</span>
+      <details class="bk-ms" id="bk-bankasec">
+        <summary class="dash-select" data-draw="banka-ozet" aria-label="Banka seçimi">—</summary>
+        <div class="bk-ms-panel">
+          <div class="bk-ms-quick">
+            <button type="button" data-q="all">Tümü</button>
+            <button type="button" data-q="Geleneksel">Sadece geleneksel</button>
+            <button type="button" data-q="Dijital">Sadece dijital</button>
+            <button type="button" data-q="none">Temizle</button>
+          </div>
+          <div data-draw="banka-liste"></div>
+        </div>
+      </details>
+    </div>
+    <div class="bk-field"><span>Kırılımlar</span><div class="bk-btns"><button type="button" class="bk-btn" data-kirilim="ac">Hepsini aç</button><button type="button" class="bk-btn" data-kirilim="kapat">Hepsini kapat</button></div></div>
+    <div class="bk-field"><span>Satırlar</span>
+      <details class="bk-ms bk-satirsec">
+        <summary class="dash-select" data-draw="satir-ozet" aria-label="Satır seçimi">—</summary>
+        <div class="bk-ms-panel bk-satir-panel">
+          <input type="search" class="bk-ara" placeholder="Satır ara (ör. faiz, aşama, YP, reklam)" aria-label="Satır ara">
+          <div class="bk-ms-g">Hazır görünümler</div>
+          <div class="bk-ms-quick">
+          <button type="button" data-preset="">Tüm satırlar</button>
+          <button type="button" data-preset="ozet" data-rows="aktif kredi mevduat vadesiz_orani kredi_mevduat npl_orani asama2_pay syr cet1_tampon nfg spread_puan ucret_nfg gider_gelir net_kar roe rorwa">Yönetim özeti</button>
+          <button type="button" data-preset="bilanco" data-rows="aktif ak_nakit ak_banka ak_mk ak_kredi ak_istirak ak_diger aktif_yp_pay pasif ps_mevduat ps_alinan ps_paraps ps_ihrac ps_sb ps_ozk ps_diger kredi kredi_tl kredi_yp kredi_yp_pay rwa_yogunluk">Bilanço yapısı</button>
+          <button type="button" data-preset="fonlama" data-rows="mevduat mev_tasarruf mev_dth mev_ticari mev_resmi mev_altin mev_banka mevduat_yp_pay vadesiz vadesiz_orani kredi_mevduat lcr mevduat_maliyet ps_alinan ps_paraps ps_ihrac">Fonlama ve likidite</button>
+          <button type="button" data-preset="kalite" data-rows="kredi asama1 asama2 asama2_yy asama2_y asama2_y_pay npl asama1_pay asama2_pay npl_orani asama1_kars asama2_kars npl_karsilik risk_maliyeti">Aktif kalitesi</button>
+          <button type="button" data-preset="sermaye" data-rows="ozkaynak rwa ort_rwa rwa_yogunluk syr cet1 syr_tampon cet1_tampon kaldirac rorwa">Sermaye</button>
+          <button type="button" data-preset="gelir" data-rows="nfg fg_kredi fg_zk fg_mk fg_banka fg_diger fgid_mevduat fgid_diger spread_tutar kredi_getiri mevduat_maliyet spread_puan nim ucret_kom uk_alinan uk_verilen ucret_nfg net_kar roe roa rorwa">Gelir ve kârlılık</button>
+          <button type="button" data-preset="gider" data-rows="opex gider_gelir ucret_gider reklam reklam_opex reklam_aktif_bp">Gider ve reklam</button>
+          </div>
+          <div class="bk-ms-g">Tek tek seç · bölüm kutusu tüm bölümü seçer <button type="button" class="bk-link" data-rowclear="1">temizle</button></div>
+          <div data-draw="satir-liste"></div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <section id="ozet">
+    <h2>Geleneksel 15 banka toplamı</h2>
+    <div class="bk-kpis">
+      <div class="bk-kpi"><div class="bk-kpi-l">Toplam aktif (mlr TL)</div><div class="bk-kpi-v" data-draw="kpi" data-m="aktif">—</div><div class="bk-kpi-d" data-draw="kpid" data-m="aktif">—</div></div>
+      <div class="bk-kpi"><div class="bk-kpi-l">Brüt krediler (mlr TL)</div><div class="bk-kpi-v" data-draw="kpi" data-m="kredi">—</div><div class="bk-kpi-d" data-draw="kpid" data-m="kredi">—</div></div>
+      <div class="bk-kpi"><div class="bk-kpi-l">Mevduat (mlr TL)</div><div class="bk-kpi-v" data-draw="kpi" data-m="mevduat">—</div><div class="bk-kpi-d" data-draw="kpid" data-m="mevduat">—</div></div>
+      <div class="bk-kpi"><div class="bk-kpi-l">Vadesiz mevduat oranı</div><div class="bk-kpi-v" data-draw="kpi" data-m="vadesiz_orani">—</div><div class="bk-kpi-d" data-draw="kpid" data-m="vadesiz_orani">—</div></div>
+      <div class="bk-kpi"><div class="bk-kpi-l">NPL oranı</div><div class="bk-kpi-v" data-draw="kpi" data-m="npl_orani">—</div><div class="bk-kpi-d" data-draw="kpid" data-m="npl_orani">—</div></div>
+      <div class="bk-kpi"><div class="bk-kpi-l">Sermaye yeterliliği (SYR)</div><div class="bk-kpi-v" data-draw="kpi" data-m="syr">—</div><div class="bk-kpi-d" data-draw="kpid" data-m="syr">—</div></div>
+      <div class="bk-kpi"><div class="bk-kpi-l">ROE (yıllıklandırılmış)</div><div class="bk-kpi-v" data-draw="kpi" data-m="roe">—</div><div class="bk-kpi-d" data-draw="kpid" data-m="roe">—</div></div>
+    </div>
+    <p class="bk-note">Kartlardaki değişim, "Hücrede değişim" seçimindeki pencereye göredir (tutarlarda %, oranlarda puan).</p>
+  </section>
+
+  <section id="tablo">
+    <h2>Banka bazında karşılaştırma</h2>
+    <p class="bk-note">Sütunlar aktif büyüklüğüne göre sıralı. Yeşil/kırmızı zemin, o satırda en iyi / en zayıf üç bankayı (3–5 banka seçiliyse birer bankayı) gösterir (yönü anlamlı olan metriklerde). Değerin altındaki küçük sayı seçili penceredeki değişimdir.</p>
+    <div class="bk-scroll"><table class="bk-table" data-draw="tablo" aria-label="Banka karşılaştırma tablosu"></table></div>
+  </section>
+
+  <section id="radar">
+    <h2>Büyüme radarı: seçili metrikte en hızlı büyüyenler</h2>
+    <div class="bk-controls">
+      <label>Metrik
+        <select class="dash-select" id="bk-rmetrik" aria-label="Radar metriği">
+          <option value="kredi" selected>Brüt krediler (%)</option>
+          <option value="mevduat">Mevduat (%)</option>
+          <option value="vadesiz">Vadesiz mevduat (%)</option>
+          <option value="aktif">Toplam aktif (%)</option>
+          <option value="ozkaynak">Özkaynak (%)</option>
+          <option value="rwa">Risk ağırlıklı tutar (%)</option>
+          <option value="npl">Takipteki alacaklar (%)</option>
+          <option value="net_kar">Net kâr, çeyreklik (%)</option>
+          <option value="ucret_kom">Net ücret-komisyon, çeyreklik (%)</option>
+          <option value="opex">Faaliyet giderleri, çeyreklik (%)</option>
+          <option value="reklam">Reklam ve ilan gideri, çeyreklik (%)</option>
+          <option value="nfg">Net faiz geliri, çeyreklik (%)</option>
+          <option value="spread_tutar">Spread geliri (kredi − mevduat faizi), çeyreklik (%)</option>
+          <option value="asama2">Aşama 2 krediler (%)</option>
+          <option value="vadesiz_orani">Vadesiz mevduat oranı (puan)</option>
+          <option value="kredi_mevduat">Kredi / mevduat (puan)</option>
+          <option value="npl_orani">NPL oranı (puan)</option>
+          <option value="syr">SYR (puan)</option>
+          <option value="roe">ROE (puan)</option>
+          <option value="spread_puan">Kredi – mevduat spreadi (puan)</option>
+          <option value="asama2_pay">Aşama 2 payı (puan)</option>
+          <option value="ucret_nfg">Ücret-komisyon / NFG (puan)</option>
+          <option value="reklam_opex">Reklam / faaliyet gideri (puan)</option>
+        </select>
+      </label>
+      <label>Pencere
+        <select class="dash-select" id="bk-rpencere" aria-label="Pencere">
+          <option value="d3" selected>Son 3 ay</option>
+          <option value="d6">Son 6 ay</option>
+          <option value="d12">Son 12 ay</option>
+        </select>
+      </label>
+      <label>Bankalar
+        <select class="dash-select" id="bk-rgrup" aria-label="Radar banka grubu">
+          <option value="Geleneksel" selected>Geleneksel</option>
+          <option value="Dijital">Dijital</option>
+          <option value="Tümü">Tümü</option>
+          <option value="Seçili">Bankalar filtresindeki seçim</option>
+        </select>
+      </label>
+    </div>
+    <div class="bk-chartbox"><div class="bk-chart" data-draw="radar" data-source="banks"></div></div>
+    <div class="bk-legend"><span><span class="bk-sw" style="background:var(--cds-chart-status-critical)"></span>Geleneksel 15 toplamının belirgin üzerinde (oranlarda +0,5 puan, tutarlarda +5 puan fazla)</span><span><span class="bk-sw" data-draw="sw0"></span>Toplamın üzerinde</span><span><span class="bk-sw" style="background:var(--cds-chart-muted)"></span>Toplamın altında</span><span>Kesikli çizgi: geleneksel 15 banka toplamı</span></div>
+
+    <h3>Otomatik öne çıkanlar (aynı pencere ve banka grubu)</h3>
+    <p class="bk-note">Her metrikte en çok büyüyen üç banka. Kalın yazılanlar toplamın belirgin üzerinde: tutarlarda toplam büyümeden 5 puan, oranlarda 0,5 puan fazla.</p>
+    <div class="bk-scroll"><table class="bk-table bk-hl" data-draw="onecikan" aria-label="Öne çıkan büyümeler"></table></div>
+  </section>
+  </section>
+
+  <section id="banka" class="bk-tab" hidden>
+    <div class="bk-controls">
+      <label>Banka
+        <select class="dash-select" id="bk-tekbanka" data-draw="tekbanka-sec" aria-label="Banka" data-source="banks"></select>
+      </label>
+      <label>Hücrede değişim
+        <select class="dash-select" id="bk-tkarsi" aria-label="Tek banka karşılaştırma">
+          <option value="d3" selected>Önceki çeyreğe göre (3 ay)</option>
+          <option value="d12">Geçen yılın aynı çeyreğine göre</option>
+          <option value="">Gösterme</option>
+        </select>
+      </label>
+      <div class="bk-field"><span>Kırılımlar</span><div class="bk-btns"><button type="button" class="bk-btn" data-kirilim="ac">Hepsini aç</button><button type="button" class="bk-btn" data-kirilim="kapat">Hepsini kapat</button></div></div>
+    <div class="bk-field"><span>Satırlar</span>
+      <details class="bk-ms bk-satirsec">
+        <summary class="dash-select" data-draw="satir-ozet" aria-label="Satır seçimi">—</summary>
+        <div class="bk-ms-panel bk-satir-panel">
+          <input type="search" class="bk-ara" placeholder="Satır ara (ör. faiz, aşama, YP, reklam)" aria-label="Satır ara">
+          <div class="bk-ms-g">Hazır görünümler</div>
+          <div class="bk-ms-quick">
+          <button type="button" data-preset="">Tüm satırlar</button>
+          <button type="button" data-preset="ozet" data-rows="aktif kredi mevduat vadesiz_orani kredi_mevduat npl_orani asama2_pay syr cet1_tampon nfg spread_puan ucret_nfg gider_gelir net_kar roe rorwa">Yönetim özeti</button>
+          <button type="button" data-preset="bilanco" data-rows="aktif ak_nakit ak_banka ak_mk ak_kredi ak_istirak ak_diger aktif_yp_pay pasif ps_mevduat ps_alinan ps_paraps ps_ihrac ps_sb ps_ozk ps_diger kredi kredi_tl kredi_yp kredi_yp_pay rwa_yogunluk">Bilanço yapısı</button>
+          <button type="button" data-preset="fonlama" data-rows="mevduat mev_tasarruf mev_dth mev_ticari mev_resmi mev_altin mev_banka mevduat_yp_pay vadesiz vadesiz_orani kredi_mevduat lcr mevduat_maliyet ps_alinan ps_paraps ps_ihrac">Fonlama ve likidite</button>
+          <button type="button" data-preset="kalite" data-rows="kredi asama1 asama2 asama2_yy asama2_y asama2_y_pay npl asama1_pay asama2_pay npl_orani asama1_kars asama2_kars npl_karsilik risk_maliyeti">Aktif kalitesi</button>
+          <button type="button" data-preset="sermaye" data-rows="ozkaynak rwa ort_rwa rwa_yogunluk syr cet1 syr_tampon cet1_tampon kaldirac rorwa">Sermaye</button>
+          <button type="button" data-preset="gelir" data-rows="nfg fg_kredi fg_zk fg_mk fg_banka fg_diger fgid_mevduat fgid_diger spread_tutar kredi_getiri mevduat_maliyet spread_puan nim ucret_kom uk_alinan uk_verilen ucret_nfg net_kar roe roa rorwa">Gelir ve kârlılık</button>
+          <button type="button" data-preset="gider" data-rows="opex gider_gelir ucret_gider reklam reklam_opex reklam_aktif_bp">Gider ve reklam</button>
+          </div>
+          <div class="bk-ms-g">Tek tek seç · bölüm kutusu tüm bölümü seçer <button type="button" class="bk-link" data-rowclear="1">temizle</button></div>
+          <div data-draw="satir-liste"></div>
+        </div>
+      </details>
+    </div>
+    </div>
+    <p class="bk-lead"><b data-draw="tb-ad">—</b> · <b data-draw="tb-donem">—</b> itibarıyla toplam aktif <b data-draw="tbv" data-m="aktif" data-f="deger">—</b> milyar TL (12 ayda <b data-draw="tbv" data-m="aktif" data-f="d12">—</b>), brüt krediler <b data-draw="tbv" data-m="kredi" data-f="deger">—</b> milyar TL (12 ayda <b data-draw="tbv" data-m="kredi" data-f="d12">—</b>); NPL oranı <b data-draw="tbv" data-m="npl_orani" data-f="deger">—</b> (12 ayda <b data-draw="tbv" data-m="npl_orani" data-f="d12">—</b>), SYR <b data-draw="tbv" data-m="syr" data-f="deger">—</b>, ROE <b data-draw="tbv" data-m="roe" data-f="deger">—</b>.</p>
+    <div class="bk-scroll"><table class="bk-table" data-draw="tekbanka-tablo" aria-label="Tek banka dönemsel tablo"></table></div>
+    <p class="bk-note">Kolonlar çeyrek sonları (eskiden yeniye). Değerin altındaki küçük sayı seçili penceredeki değişim; son kolon Eyl-24'ten bu yana seyri gösterir. Karşılaştırma sekmesinde banka adına tıklayınca bu görünüm o bankayla açılır.</p>
+  </section>
+
+  <ol id="bk-metrikler" hidden>
+    <li data-sec="1">Büyüklük (milyar TL) — ▸ işaretli satırlar açılır</li>
+    <li data-m="aktif" data-u="mlr" data-dir="0">Toplam aktif</li>
+    <li data-m="ak_nakit" data-u="mlr" data-dir="0" data-p="aktif">Nakit değerler ve TCMB</li>
+    <li data-m="ak_banka" data-u="mlr" data-dir="0" data-p="aktif">Bankalar ve para piyasaları</li>
+    <li data-m="ak_mk" data-u="mlr" data-dir="0" data-p="aktif">Menkul kıymetler (GUD K/Z, GUD DKG, itfa edilmiş maliyet)</li>
+    <li data-m="ak_kredi" data-u="mlr" data-dir="0" data-p="aktif">Krediler, net (karşılık düşülmüş)</li>
+    <li data-m="ak_istirak" data-u="mlr" data-dir="0" data-p="aktif">İştirak ve bağlı ortaklıklar</li>
+    <li data-m="ak_diger" data-u="mlr" data-dir="0" data-p="aktif">Diğer aktifler (türev, vergi, duran varlık vb.)</li>
+    <li data-m="aktif_yp_pay" data-u="pct" data-dir="0" data-p="aktif">YP aktif payı</li>
+    <li data-m="pasif" data-u="mlr" data-dir="0">Toplam pasif (kaynak dağılımı)</li>
+    <li data-m="ps_mevduat" data-u="mlr" data-dir="0" data-p="pasif">Mevduat</li>
+    <li data-m="ps_alinan" data-u="mlr" data-dir="0" data-p="pasif">Alınan krediler</li>
+    <li data-m="ps_paraps" data-u="mlr" data-dir="0" data-p="pasif">Para piyasalarına borçlar (repo vb.)</li>
+    <li data-m="ps_ihrac" data-u="mlr" data-dir="0" data-p="pasif">İhraç edilen menkul kıymetler</li>
+    <li data-m="ps_sb" data-u="mlr" data-dir="0" data-p="pasif">Sermaye benzeri borçlanmalar</li>
+    <li data-m="ps_ozk" data-u="mlr" data-dir="0" data-p="pasif">Özkaynak</li>
+    <li data-m="ps_diger" data-u="mlr" data-dir="0" data-p="pasif">Diğer yükümlülükler (türev, karşılık, vergi vb.)</li>
+    <li data-m="kredi" data-u="mlr" data-dir="0">Brüt krediler</li>
+    <li data-m="kredi_tl" data-u="mlr" data-dir="0" data-p="kredi">TL krediler</li>
+    <li data-m="kredi_yp" data-u="mlr" data-dir="0" data-p="kredi">YP krediler</li>
+    <li data-m="kredi_yp_pay" data-u="pct" data-dir="0" data-p="kredi">YP kredi payı</li>
+    <li data-m="mevduat" data-u="mlr" data-dir="0">Mevduat (katılım bankalarında katılım fonu)</li>
+    <li data-m="mev_tasarruf" data-u="mlr" data-dir="0" data-p="mevduat">Tasarruf mevduatı</li>
+    <li data-m="mev_dth" data-u="mlr" data-dir="0" data-p="mevduat">Döviz tevdiat hesabı (DTH)</li>
+    <li data-m="mev_ticari" data-u="mlr" data-dir="0" data-p="mevduat">Ticari kuruluş mevduatı</li>
+    <li data-m="mev_resmi" data-u="mlr" data-dir="0" data-p="mevduat">Resmi ve diğer kuruluş mevduatı</li>
+    <li data-m="mev_altin" data-u="mlr" data-dir="0" data-p="mevduat">Kıymetli maden mevduatı</li>
+    <li data-m="mev_banka" data-u="mlr" data-dir="0" data-p="mevduat">Bankalar mevduatı</li>
+    <li data-m="mevduat_yp_pay" data-u="pct" data-dir="0" data-p="mevduat">YP mevduat payı</li>
+    <li data-m="vadesiz" data-u="mlr" data-dir="0">Vadesiz mevduat / özel cari hesap</li>
+    <li data-m="ozkaynak" data-u="mlr" data-dir="1">Özkaynak</li>
+    <li data-m="rwa" data-u="mlr" data-dir="0">Risk ağırlıklı tutar (RWA)</li>
+    <li data-m="ort_rwa" data-u="mlr" data-dir="0">Ortalama RWA (yıl başından itibaren)</li>
+    <li data-sec="1">Fonlama ve likidite</li>
+    <li data-m="vadesiz_orani" data-u="pct" data-dir="1">Vadesiz mevduat / toplam mevduat</li>
+    <li data-m="kredi_mevduat" data-u="pct" data-dir="0">Kredi / mevduat</li>
+    <li data-m="lcr" data-u="pct" data-dir="1">Likidite karşılama oranı (LCR, TP+YP)</li>
+    <li data-sec="1">Aktif kalitesi ve kredi aşamaları (TFRS 9)</li>
+    <li data-m="asama1" data-u="mlr" data-dir="0">Aşama 1 krediler (standart nitelikli)</li>
+    <li data-m="asama2" data-u="mlr" data-dir="0">Aşama 2 krediler (yakın izleme)</li>
+    <li data-m="asama2_yy" data-u="mlr" data-dir="0" data-p="asama2">Yeniden yapılandırılmamış</li>
+    <li data-m="asama2_y" data-u="mlr" data-dir="0" data-p="asama2">Yeniden yapılandırılmış</li>
+    <li data-m="asama2_y_pay" data-u="pct" data-dir="-1" data-p="asama2">Yapılandırılmış payı (Aşama 2 içinde)</li>
+    <li data-m="npl" data-u="mlr" data-dir="-1">Aşama 3 krediler (takipteki, brüt)</li>
+    <li data-m="asama1_pay" data-u="pct" data-dir="1">Aşama 1 payı</li>
+    <li data-m="asama2_pay" data-u="pct" data-dir="-1">Aşama 2 payı</li>
+    <li data-m="npl_orani" data-u="pct" data-dir="-1">Aşama 3 payı (NPL oranı)</li>
+    <li data-m="asama1_kars" data-u="pct" data-dir="1">Aşama 1 karşılık oranı</li>
+    <li data-m="asama2_kars" data-u="pct" data-dir="1">Aşama 2 karşılık oranı</li>
+    <li data-m="npl_karsilik" data-u="pct" data-dir="1">Aşama 3 karşılık oranı</li>
+    <li data-m="risk_maliyeti" data-u="pct" data-dir="-1">Karşılık gideri / ort. kredi (yıllık)</li>
+    <li data-sec="1">Sermaye</li>
+    <li data-m="syr" data-u="pct" data-dir="1">Sermaye yeterliliği oranı (SYR)</li>
+    <li data-m="cet1" data-u="pct" data-dir="1">Çekirdek sermaye oranı (CET1)</li>
+    <li data-m="syr_tampon" data-u="pp" data-dir="1">SYR tamponu: asgari + ilave gereksinim üstü (puan)</li>
+    <li data-m="cet1_tampon" data-u="pp" data-dir="1">CET1 tamponu (puan)</li>
+    <li data-m="kaldirac" data-u="pct" data-dir="1">Kaldıraç oranı</li>
+    <li data-m="rwa_yogunluk" data-u="pct" data-dir="0">RWA / aktif (risk yoğunluğu)</li>
+    <li data-sec="1">Faiz geliri ve kârlılık</li>
+    <li data-m="nfg" data-u="mlr" data-dir="1">Net faiz geliri (yıl başından)</li>
+    <li data-m="fg_kredi" data-u="mlr" data-dir="0" data-p="nfg">Kredilerden alınan faiz</li>
+    <li data-m="fg_zk" data-u="mlr" data-dir="0" data-p="nfg">Zorunlu karşılık faizi</li>
+    <li data-m="fg_mk" data-u="mlr" data-dir="0" data-p="nfg">Menkul kıymet faizi</li>
+    <li data-m="fg_banka" data-u="mlr" data-dir="0" data-p="nfg">Bankalar ve para piyasası faizi</li>
+    <li data-m="fg_diger" data-u="mlr" data-dir="0" data-p="nfg">Diğer faiz gelirleri</li>
+    <li data-m="fgid_mevduat" data-u="mlr" data-dir="0" data-p="nfg">Mevduata ödenen faiz (−)</li>
+    <li data-m="fgid_diger" data-u="mlr" data-dir="0" data-p="nfg">Diğer faiz giderleri (−): borçlanma, repo, ihraç</li>
+    <li data-m="spread_tutar" data-u="mlr" data-dir="1" data-p="nfg">Spread geliri: kredi faizi − mevduat faizi</li>
+    <li data-m="kredi_getiri" data-u="pct" data-dir="0">Kredi faiz getirisi (yıllık, ort. brüt kredi)</li>
+    <li data-m="mevduat_maliyet" data-u="pct" data-dir="-1">Mevduat maliyeti (yıllık, ort. toplam mevduat)</li>
+    <li data-m="spread_puan" data-u="pp" data-dir="1">Kredi – mevduat spreadi (puan)</li>
+    <li data-m="nim" data-u="pct" data-dir="1">Net faiz geliri / ort. aktif</li>
+    <li data-m="ucret_kom" data-u="mlr" data-dir="1">Net ücret-komisyon (yıl başından)</li>
+    <li data-m="uk_alinan" data-u="mlr" data-dir="0" data-p="ucret_kom">Alınan ücret ve komisyonlar</li>
+    <li data-m="uk_verilen" data-u="mlr" data-dir="0" data-p="ucret_kom">Verilen ücret ve komisyonlar (−)</li>
+    <li data-m="ucret_nfg" data-u="pct" data-dir="1">Net ücret-komisyon / net faiz geliri</li>
+    <li data-m="ucret_gider" data-u="pct" data-dir="1">Ücret-komisyon / faaliyet gideri</li>
+    <li data-m="opex" data-u="mlr" data-dir="0">Faaliyet giderleri (personel + diğer, yıl başından)</li>
+    <li data-m="gider_gelir" data-u="pct" data-dir="-1">Gider / gelir</li>
+    <li data-m="net_kar" data-u="mlr" data-dir="1">Net kâr (yıl başından itibaren)</li>
+    <li data-m="roe" data-u="pct" data-dir="1">ROE (yıllıklandırılmış)</li>
+    <li data-m="roa" data-u="pct" data-dir="1">ROA (yıllıklandırılmış)</li>
+    <li data-m="rorwa" data-u="pct" data-dir="1">RoRWA (net kâr / ortalama RWA)</li>
+    <li data-sec="1">Reklam</li>
+    <li data-m="reklam" data-u="mn" data-dir="0">Reklam ve ilan gideri (milyon TL, yıl başından)</li>
+    <li data-m="reklam_opex" data-u="pct" data-dir="0">Reklam / faaliyet gideri</li>
+    <li data-m="reklam_aktif_bp" data-u="bp" data-dir="0">Reklam / ort. aktif (yıllık, baz puan)</li>
+  </ol>
+
+  <details>
+    <summary>Tanımlar, kaynak ve notlar</summary>
+    <dl>
+      <dt>Kaynak</dt><dd>TBB Veri Sistemi, "TFRS9-SOLO Bankalarca kamuya açıklanacak finansal tablolar" (bankaların konsolide olmayan bağımsız denetim / sınırlı denetim raporlarındaki bilanço, gelir tablosu ve dipnotlar). TOM Katılım ve Hayat Finans TBB üyesi olmadığından 30.06.2026 solo raporlarından (KAP) alındı; bu iki banka için yalnızca Ara-25 ve Haz-26 var.</dd>
+      <dt>Eylül 2026</dt><dd>TBB Veri Sistemi'nde en son dönem Haziran 2026. Eylül 2026 solo raporlar KAP'ta yayımlandı ama TBB'ye henüz yüklenmedi; panoda bu yüzden yok.</dd>
+      <dt>Brüt krediler</dt><dd>İtfa edilmiş maliyetle ölçülen krediler (Aşama 3 dahil, karşılık düşülmeden).</dd>
+      <dt>Vadesiz mevduat oranı</dt><dd>Mevduat dipnotundaki tüm vadesiz kalemler (tasarruf, DTH, ticari, resmi, diğer, kıymetli maden, bankalar) / dipnottaki toplam mevduat.</dd>
+      <dt>NPL</dt><dd>Donuk alacak hareket tablosundaki III, IV ve V. grup dönem sonu bakiyeleri toplamı. NPL oranı = NPL / brüt krediler. Karşılık oranı = bu grupların karşılıkları / NPL.</dd>
+      <dt>Ortalama RWA</dt><dd>Önceki yıl sonu dahil, yıl başından seçilen çeyreğe kadarki çeyrek sonu RWA'larının ortalaması. RoRWA, ROE, ROA ve NIM aynı yöntemle ortalanmış paydalar ve yıllıklandırılmış (×12/ay) yıl başından itibaren kâr / gelirle hesaplanır.</dd>
+      <dt>SYR / CET1 tamponu</dt><dd>SYR − (%8 + bankanın toplam ilave çekirdek sermaye gereksinimi: koruma + döngüsel + sistemik önemli banka tamponu); CET1 − (%4,5 + aynı gereksinim). Yasal asgarinin üzerindeki boşluğu puan olarak verir. Bankaya özel BDDK hedef oranları dahil değildir.</dd>
+      <dt>LCR</dt><dd>Dipnottaki TP+YP likidite karşılama oranı (raporda son üç ayın haftalık ortalamalarına dayanır).</dd>
+      <dt>Gider / gelir</dt><dd>(Personel + diğer faaliyet giderleri) / faaliyet brüt kârı.</dd>
+      <dt>Karşılık gideri</dt><dd>Gelir tablosundaki beklenen zarar karşılık giderleri (brüt; iptaller diğer gelirlerde) / ortalama brüt kredi, yıllıklandırılmış.</dd>
+      <dt>Kırılımlar</dt><dd>▸ işaretli satırlara tıklayınca alt kalemler açılır. Aktif kırılımında krediler net (beklenen zarar karşılıkları düşülmüş) gösterilir; "diğer" satırları toplamdan farktır. TL/YP kırılımları bilançodaki TP/YP kolonlarından gelir.</dd>
+      <dt>Kredi aşamaları</dt><dd>Aşama 1 ve 2: "standart nitelikli ve yakın izlemedeki krediler" dipnotu; Aşama 2, yeniden yapılandırma kapsamında olmayanlar ve yeniden yapılandırılanlar (sözleşme değişikliği + yeniden finansman) olarak ayrılır. Aşama 3: donuk alacaklar. Paylar üç aşamanın toplamına göre. Aşama 1/2 karşılık oranı: aynı dipnottaki 12 aylık ve kredi riskinde önemli artış karşılıkları / ilgili aşama.</dd>
+      <dt>Faiz kırılımı</dt><dd>Gelir tablosundaki faiz gelirleri (krediler, zorunlu karşılıklar, menkul değerler, bankalar + para piyasası, diğer) ve giderleri (mevduat, diğer). Spread geliri = kredilerden alınan faiz − mevduata verilen faiz. Kredi getirisi ve mevduat maliyeti yıllıklandırılmış, ortalama brüt kredi ve ortalama toplam mevduata (vadesiz dahil) göre.</dd>
+      <dt>TOM ve Hayat Finans</dt><dd>Bu iki bankada kırılım, aşama ve faiz detay kalemleri derlenmedi; ilgili satırlar boş görünür.</dd>
+      <dt>Reklam</dt><dd>Diğer faaliyet giderleri dipnotundaki "Reklam ve ilan giderleri" satırı.</dd>
+      <dt>Değişimler</dt><dd>Tutarlarda % değişim, oranlarda puan farkı. Kâr, ücret-komisyon, gider ve reklamda 3 ve 6 aylık değişim çeyreklik akışlar üzerinden (son çeyrek / önceki çeyrek; son iki çeyrek / önceki iki çeyrek), yıllık değişim yıl başından itibaren kümülatif tutarlar üzerinden.</dd>
+      <dt>Geleneksel 15 toplam</dt><dd>15 geleneksel bankanın tutarlarının toplamı; oranlar bu toplamlardan yeniden hesaplanır (LCR, kaldıraç ve tampon için toplam verilmez).</dd>
+      <dt>Dikkat</dt><dd>Enpara Bank'ın 2025'in üçüncü çeyreğindeki sıçraması, Enpara.com müşterilerinin QNB'den devrinden kaynaklanır (QNB'nin aynı çeyrekteki aktif düşüşü de bundan). 2026'nın ilk çeyreğinde neredeyse tüm bankalarda RWA'daki sert artış ve SYR düşüşü dikkat çekiyor; tek bir dönemde bu ölçekte olması düzenleme kaynaklı bir hesaplama değişikliğine işaret ediyor olabilir, ilgili raporun sermaye dipnotundan teyit edilmeli. Katılım bankalarında mevduat yerine katılım fonu, vadesiz yerine özel cari hesap kullanıldı.</dd>
+    </dl>
+  </details>
+</div>
+
+<p class="bk-footer">Veri: TBB Veri Sistemi (konsolide olmayan finansal tablolar ve dipnotlar), TOM Katılım ve Hayat Finans için KAP. Son veri dönemi: Haziran 2026 · Hazırlanma: 27.11.2026. Tutarlar bankaların kamuya açıkladığı raporlardan alınmıştır.</p>
+</div>
+<script src="d3.min.js"></script>
+<script>
+/* Claude pano altyapısının yerine geçen küçük uyarlama: banks.json'u yükler ve çizimleri çalıştırır. */
+window.dash=(function(){
+  var state={status:'loading',data:[]}, draws=new Map(), dataFns=[];
+  function run(name){ var fn=draws.get(name); if(!fn) return;
+    document.querySelectorAll('[data-draw="'+name+'"]').forEach(function(el){ if(el.closest('[hidden]')) return; try{ fn(el); }catch(e){ console.error('çizim hatası: '+name, e); } }); }
+  function runAll(){ dataFns.forEach(function(f){ try{ f(); }catch(e){ console.error(e); } }); draws.forEach(function(_,n){ run(n); }); }
+  var api={
+    colors:['var(--c-accent)','#c2410c','#2e8b57','#8e44ad'],
+    data:function(){ return state; },
+    onData:function(fn){ dataFns.push(fn); },
+    draw:function(name,fn){ if(fn){ draws.set(name,fn); } else run(name); },
+    setLink:function(id){ try{ history.replaceState(null,'','#'+id); }catch(e){} },
+    _runAll:runAll
+  };
+  fetch('banks.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(j){ state={status:'ok',data:j.rows||j}; runAll(); })
+    .catch(function(e){ state={status:'error',data:[],message:String(e)}; runAll(); });
+  var t; window.addEventListener('resize',function(){ clearTimeout(t); t=setTimeout(function(){ run('radar'); },150); });
+  return api;
+})();
+</script>
+<script>
+
+(function(){
+  const S = window.BK = Object.assign({donem:null, karsi:'d3', grup:'Tümü', rm:'kredi', rp:'d3', rg:'Geleneksel', sec:null, tot:true, tb:null, tkarsi:'d3', open:[], rows:null, rowq:''}, window.BK || {});
+  if (!Array.isArray(S.open)) S.open = [];
+  const TOT = 'Geleneksel 15 toplam';
+  const AY = {'03':'Mar','06':'Haz','09':'Eyl','12':'Ara'};
+  window.BKF = {
+    TOT,
+    per(p){ return p ? AY[p.slice(5)] + '-' + p.slice(2,4) : '—'; },
+    defs(){
+      const out=[]; document.querySelectorAll('#bk-metrikler li').forEach(li=>{
+        out.push(li.dataset.sec ? {sec:li.textContent.trim()} : {m:li.dataset.m,u:li.dataset.u,dir:+li.dataset.dir,label:li.textContent.trim(),p:li.dataset.p||null});
+      }); return out;
+    },
+    unitOf(m){ const li=document.querySelector('#bk-metrikler li[data-m="'+m+'"]'); return li ? li.dataset.u : 'pct'; },
+    dirOf(m){ const li=document.querySelector('#bk-metrikler li[data-m="'+m+'"]'); return li ? +li.dataset.dir : 0; },
+    nf(v,d){ return new Intl.NumberFormat('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v); },
+    val(v,u){
+      if (v==null || isNaN(v)) return '—';
+      const sg=v<0?'−':'', aa=Math.abs(v);
+      if (u==='mlr') return sg+BKF.nf(aa, aa>=100?0:1);
+      if (u==='mn' || u==='bp') return sg+BKF.nf(aa,0);
+      if (u==='pp') return sg+BKF.nf(aa,1);
+      return (v<0?'−':'') + '%' + BKF.nf(Math.abs(v),1);
+    },
+    delta(v,u){
+      if (v==null || isNaN(v)) return '—';
+      const a=Math.abs(v); const dg=(u==='mlr'||u==='mn')?(a>=100?0:1):(u==='bp'?0:1); const s = (+a.toFixed(dg)===0) ? '±' : (v>0 ? '+' : '−');
+      if (u==='mlr' || u==='mn') return s + '%' + BKF.nf(a, a>=100?0:1);
+      if (u==='bp') return s + BKF.nf(a,0) + ' bp';
+      return s + BKF.nf(a,1) + ' pp';
+    },
+    cls(v,dir){ if (v==null || isNaN(v) || !dir || v===0) return 'bk-neu'; return (v*dir>0) ? 'bk-up' : 'bk-down'; },
+    index(rows){
+      if (BKF._rows===rows) return BKF._idx;
+      const idx=new Map(); const periods=new Set(); const banks=new Map();
+      rows.forEach(r=>{ idx.set(r.banka+'|'+r.donem+'|'+r.metrik, r); periods.add(r.donem); if(!banks.has(r.banka)) banks.set(r.banka, r.grup); });
+      BKF._rows=rows; BKF._idx={idx, periods:[...periods].sort(), banks};
+      return BKF._idx;
+    },
+    get(I,b,p,m){ return I.idx.get(b+'|'+p+'|'+m); },
+    enc(s){ return String(s).replace(/%/g,'%25').replace(/&/g,'%26').replace(/=/g,'%3D'); },
+    where(b,p,m){ return 'banka='+BKF.enc(b)+'&donem='+BKF.enc(p)+'&metrik='+BKF.enc(m); },
+    mark(el,b,p,m,f){ el.setAttribute('data-source','banks'); el.setAttribute('data-field',f); el.setAttribute('data-where',BKF.where(b,p,m)); },
+    ready(){ const g=dash.data('banks'); if (g.status!=='ok') return null; const I=BKF.index(g.data); if(!S.donem || !I.periods.includes(S.donem)) S.donem=I.periods[I.periods.length-1]; return I; },
+    winLabel(w){ return {d3:'3 ayda', d6:'6 ayda', d12:'12 ayda'}[w] || ''; },
+    redraw(){ ['donem-sec','ld-donem','ld-kredi','ld-mevduat','ld-npl','ld-syr','ld-lider','ld-lider-v','ld-vad','ld-vad-v','kpi','kpid','tablo','radar','onecikan','banka-ozet','banka-liste','tekbanka-sec','tb-ad','tb-donem','tbv','tekbanka-tablo','satir-ozet','satir-liste'].forEach(n=>dash.draw(n)); }
+  };
+
+  const bind=(id,key)=>document.querySelectorAll('#'+id).forEach(sel=>{ sel.value = S[key]==null ? sel.value : S[key]; sel.addEventListener('change',()=>{ S[key]=sel.value; BKF.redraw(); }); });
+  bind('bk-karsi','karsi'); bind('bk-rmetrik','rm'); bind('bk-rpencere','rp'); bind('bk-rgrup','rg'); bind('bk-tkarsi','tkarsi');
+
+  // Kırılımlar (açılır satırlar)
+  BKF.vis=()=>{ const ds=BKF.defs(); const par=new Set(ds.filter(d=>d.p).map(d=>d.p)); const R=S.rows;
+    const lab={}; ds.forEach(d=>{ if(!d.sec) lab[d.m]=d.label; });
+    const pv=m=> R==null || R.includes(m);
+    const show=d=> R==null ? (!d.p || S.open.includes(d.p)) : (R.includes(d.m) || (!!d.p && R.includes(d.p) && S.open.includes(d.p)));
+    const out=[]; let pend=null;
+    ds.forEach(d=>{ if(d.sec){ pend=d; return; } if(!show(d)) return; if(pend){ out.push(pend); pend=null; }
+      out.push(Object.assign(d,{kids:par.has(d.m), orphan: !!d.p && !pv(d.p), plabel: d.p ? lab[d.p] : null})); });
+    return out; };
+  BKF.allRows=()=>BKF.defs().filter(d=>!d.sec).map(d=>d.m);
+  BKF.setRows=arr=>{ if(arr){ const all=BKF.allRows(); arr=all.filter(m=>arr.includes(m)); if(arr.length===all.length) arr=null; } S.rows=arr; BKF.save(); BKF.redraw(); };
+  document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{ BKF.setRows(btn.dataset.rows ? btn.dataset.rows.split(/\s+/) : null); }));
+  document.querySelectorAll('[data-rowclear]').forEach(btn=>btn.addEventListener('click',()=>BKF.setRows([])));
+  document.querySelectorAll('.bk-ara').forEach(inp=>inp.addEventListener('input',()=>{ S.rowq=inp.value; document.querySelectorAll('.bk-ara').forEach(o=>{ if(o!==inp) o.value=inp.value; }); dash.draw('satir-liste'); }));
+  document.addEventListener('click',ev=>{ document.querySelectorAll('.bk-satirsec').forEach(d=>{ if(d.open && !d.contains(ev.target)) d.open=false; }); });
+  dash.draw('satir-ozet', el=>{ const all=BKF.allRows(); if(S.rows==null){ el.textContent='Tüm satırlar ('+all.length+')'; return; }
+    if(!S.rows.length){ el.textContent='Satır seçilmedi'; return; }
+    const pb=[...document.querySelectorAll('[data-preset][data-rows]')].find(b=>{ const r=b.dataset.rows.split(/\s+/); return r.length===S.rows.length && r.every(x=>S.rows.includes(x)); });
+    el.textContent = pb ? pb.textContent.trim()+' ('+S.rows.length+' satır)' : S.rows.length+' satır seçili'; });
+  dash.draw('satir-liste', box=>{
+    const ds=BKF.defs(), q=(S.rowq||'').toLocaleLowerCase('tr'), cur=S.rows==null?BKF.allRows():S.rows.slice(), isSel=m=>cur.includes(m);
+    const lab={}; ds.forEach(d=>{ if(!d.sec) lab[d.m]=d.label; });
+    const groups=[]; let g=null; ds.forEach(d=>{ if(d.sec){ g={sec:d.sec.split(' — ')[0], items:[]}; groups.push(g); } else if(g) g.items.push(d); });
+    const mk=(txt,checked,on,cls)=>{ const l=document.createElement('label'); l.className='bk-ms-item'+(cls?' '+cls:''); const c=document.createElement('input'); c.type='checkbox'; c.checked=checked; c.addEventListener('change',()=>on(c.checked)); l.append(c, document.createTextNode(txt)); return [l,c]; };
+    const out=[];
+    groups.forEach(gp=>{
+      const hit=d=> d.label.toLocaleLowerCase('tr').includes(q) || (d.p && (lab[d.p]||'').toLocaleLowerCase('tr').includes(q));
+      const direct=q ? gp.items.filter(hit) : gp.items;
+      const items=direct.length ? direct : (gp.sec.toLocaleLowerCase('tr').includes(q) ? gp.items : []); if(!items.length) return;
+      const ms=gp.items.map(d=>d.m), n=ms.filter(isSel).length;
+      const [l,c]=mk(gp.sec, n===ms.length, v=>BKF.setRows(v ? [...new Set(cur.concat(ms))] : cur.filter(m=>!ms.includes(m))), 'bk-ms-sec');
+      c.indeterminate = n>0 && n<ms.length; out.push(l);
+      items.forEach(d=>{ const [li]=mk(d.label, isSel(d.m), v=>BKF.setRows(v ? cur.concat([d.m]) : cur.filter(m=>m!==d.m)), d.p?'bk-ms-child':''); out.push(li); });
+    });
+    if(!out.length){ const e=document.createElement('div'); e.className='bk-ms-empty'; e.textContent='Eşleşen satır yok.'; out.push(e); }
+    box.replaceChildren(...out);
+  });
+  BKF.labelCell=d=>{ const td=document.createElement('td'); td.className='bk-mcol'+(d.p && !d.orphan?' bk-child':'');
+    if(d.orphan && !d.kids){ td.textContent=d.plabel.split(' (')[0]+' › '+d.label; return td; }
+    if(d.kids){ const open=S.open.includes(d.m); const bt=document.createElement('button'); bt.type='button'; bt.className='bk-tog'; bt.setAttribute('aria-expanded', open?'true':'false'); bt.textContent=(open?'▾ ':'▸ ')+d.label;
+      bt.addEventListener('click',()=>{ S.open = open ? S.open.filter(x=>x!==d.m) : S.open.concat([d.m]); BKF.redraw(); }); td.append(bt); }
+    else td.textContent=d.label;
+    return td; };
+  document.querySelectorAll('[data-kirilim]').forEach(btn=>btn.addEventListener('click',()=>{ const ds=BKF.defs(); S.open = btn.dataset.kirilim==='ac' ? [...new Set(ds.filter(d=>d.p).map(d=>d.p))] : []; BKF.redraw(); }));
+
+  // Banka seçimi (çoklu) — seçim bu tarayıcıda hatırlanır
+  const LS='bk-secili-v1';
+  try{ const sv=JSON.parse(localStorage.getItem(LS)||'null'); if(sv){ if(Array.isArray(sv.sec)||sv.sec===null) S.sec=sv.sec; S.tot=sv.tot!==false; if(Array.isArray(sv.rows)) S.rows=sv.rows; } }catch(e){}
+  BKF.save=()=>{ try{ localStorage.setItem(LS, JSON.stringify({sec:S.sec, tot:S.tot, rows:S.rows})); }catch(e){} };
+  BKF.inSel=b=> S.sec==null || S.sec.includes(b);
+  BKF.rgOk=(b,gr)=> S.rg==='Seçili' ? BKF.inSel(b) : (S.rg==='Tümü' || gr===S.rg);
+  BKF.setSel=arr=>{ S.sec=arr; BKF.save(); BKF.redraw(); };
+  document.querySelectorAll('#bk-bankasec .bk-ms-quick button').forEach(btn=>btn.addEventListener('click',()=>{
+    const I=BKF.ready(); if(!I) return; const q=btn.dataset.q;
+    const all=[...I.banks.entries()].filter(([b])=>b!==TOT);
+    if(q==='all') BKF.setSel(null); else if(q==='none') BKF.setSel([]); else BKF.setSel(all.filter(([b,gr])=>gr===q).map(([b])=>b));
+  }));
+  document.addEventListener('click',ev=>{ document.querySelectorAll('#bk-bankasec').forEach(d=>{ if(d.open && !d.contains(ev.target)) d.open=false; }); });
+  dash.draw('banka-ozet', el=>{ const I=BKF.ready(); if(!I){ el.textContent='—'; return; }
+    const n=[...I.banks.keys()].filter(b=>b!==TOT).length;
+    el.textContent = S.sec==null ? 'Tüm bankalar ('+n+')' : (S.sec.length===0 ? 'Banka seçilmedi' : (S.sec.length<=2 ? S.sec.join(', ') : S.sec.length+' banka seçili')); });
+  dash.draw('banka-liste', box=>{ const I=BKF.ready(); if(!I){ box.replaceChildren(); return; }
+    const size=b=>{ for(let i=I.periods.length-1;i>=0;i--){ const r=BKF.get(I,b,I.periods[i],'aktif'); if(r&&r.deger!=null) return r.deger; } return 0; };
+    const allNames=[...I.banks.keys()].filter(x=>x!==TOT);
+    const mk=(txt,checked,on)=>{ const l=document.createElement('label'); l.className='bk-ms-item'; const c=document.createElement('input'); c.type='checkbox'; c.checked=checked; c.addEventListener('change',()=>on(c.checked)); l.append(c, document.createTextNode(txt)); return l; };
+    const out=[mk('Geleneksel 15 toplamı (kıyas sütunu)', S.tot!==false, v=>{ S.tot=v; BKF.save(); BKF.redraw(); })];
+    ['Geleneksel','Dijital'].forEach(gname=>{
+      const h=document.createElement('div'); h.className='bk-ms-g'; h.textContent=gname; out.push(h);
+      [...I.banks.entries()].filter(([b,gr])=>gr===gname).sort((a,c)=>size(c[0])-size(a[0])).forEach(([b])=>{
+        out.push(mk(b, BKF.inSel(b), v=>{ let cur=S.sec==null?allNames.slice():S.sec.slice(); if(v){ if(!cur.includes(b)) cur.push(b); } else cur=cur.filter(x=>x!==b); BKF.setSel(cur.length===allNames.length?null:cur); }));
+      });
+    });
+    box.replaceChildren(...out);
+  });
+
+  dash.onData(()=>{
+    const g=dash.data('banks');
+    if (g.status!=='loading') document.querySelectorAll('.dash-skeleton').forEach(el=>el.classList.remove('dash-skeleton'));
+  });
+
+  dash.draw('donem-sec', sel=>{
+    const I=BKF.ready(); if(!I){ sel.replaceChildren(); return; }
+    sel.replaceChildren(...I.periods.slice().reverse().map(p=>new Option(BKF.per(p)+' ('+p.slice(0,4)+')', p)));
+    sel.value=S.donem;
+    sel.onchange=()=>{ S.donem=sel.value; BKF.redraw(); };
+  });
+
+  // Özet cümlesi
+  const lead=(name,fn)=>dash.draw(name, el=>{ const I=BKF.ready(); if(!I){ el.textContent='—'; return; } fn(el,I); });
+  lead('ld-donem',(el)=>{ el.textContent=BKF.per(S.donem); });
+  const leadVal=(m,f,u)=>(el,I)=>{ const r=BKF.get(I,TOT,S.donem,m); const v=r?r[f]:null; el.textContent = f==='deger' ? BKF.val(v,u) : BKF.delta(v,u); if(r) BKF.mark(el,TOT,S.donem,m,f); };
+  lead('ld-kredi', leadVal('kredi','d3','mlr'));
+  lead('ld-mevduat', leadVal('mevduat','d3','mlr'));
+  lead('ld-npl', leadVal('npl_orani','deger','pct'));
+  lead('ld-syr', leadVal('syr','deger','pct'));
+  const leader=(m)=>(I)=>{ let best=null; I.banks.forEach((g,b)=>{ if(g!=='Geleneksel') return; const r=BKF.get(I,b,S.donem,m); if(r && r.d3!=null && (!best || r.d3>best.d3)) best=r; }); return best; };
+  lead('ld-lider',(el,I)=>{ const b=leader('kredi')(I); el.textContent=b?b.banka:'—'; });
+  lead('ld-lider-v',(el,I)=>{ const b=leader('kredi')(I); el.textContent=b?BKF.delta(b.d3,'mlr'):'—'; if(b) BKF.mark(el,b.banka,S.donem,'kredi','d3'); });
+  lead('ld-vad',(el,I)=>{ const b=leader('vadesiz_orani')(I); el.textContent=b?b.banka:'—'; });
+  lead('ld-vad-v',(el,I)=>{ const b=leader('vadesiz_orani')(I); el.textContent=b?BKF.delta(b.d3,'pct'):'—'; if(b) BKF.mark(el,b.banka,S.donem,'vadesiz_orani','d3'); });
+
+  // KPI kartları
+  dash.draw('kpi', el=>{ const I=BKF.ready(); const m=el.dataset.m; if(!I){ el.textContent='—'; return; }
+    const r=BKF.get(I,TOT,S.donem,m); el.textContent=BKF.val(r?r.deger:null,BKF.unitOf(m)); if(r) BKF.mark(el,TOT,S.donem,m,'deger'); });
+  dash.draw('kpid', el=>{ const I=BKF.ready(); const m=el.dataset.m; if(!I){ el.textContent='—'; return; }
+    const w=S.karsi||'d3'; const r=BKF.get(I,TOT,S.donem,m); const v=r?r[w]:null;
+    el.replaceChildren(); const sp=document.createElement('span'); sp.className=BKF.cls(v,BKF.dirOf(m)); sp.textContent=BKF.delta(v,BKF.unitOf(m)); if(r) BKF.mark(sp,TOT,S.donem,m,w);
+    el.append(sp, document.createTextNode(' ' + BKF.winLabel(w))); });
+
+  // Ana tablo
+  dash.draw('tablo', tbl=>{
+    const g=dash.data('banks');
+    if (g.status==='error'){ tbl.replaceChildren(); const c=tbl.createCaption(); c.textContent='Veri yüklenemedi.'; return; }
+    const I=BKF.ready(); if(!I){ tbl.replaceChildren(); return; }
+    const p=S.donem, w=S.karsi;
+    let cols=[...I.banks.entries()].filter(([b,gr])=>b!==TOT && BKF.inSel(b) && BKF.get(I,b,p,'aktif'));
+    const size=b=>{ const r=BKF.get(I,b,p,'aktif'); return r&&r.deger!=null?r.deger:0; };
+    cols.sort((a,b)=> (a[1]===b[1]?0:(a[1]==='Geleneksel'?-1:1)) || size(b[0])-size(a[0]));
+    const showTot = S.tot!==false && BKF.get(I,TOT,p,'aktif');
+    if(!cols.length && !showTot){ tbl.replaceChildren(); const c=tbl.createCaption(); c.textContent='Bankalar filtresinden en az bir banka seçin.'; return; }
+    const banks=(showTot?[[TOT,'Toplam']]:[]).concat(cols);
+    if(!BKF.vis().some(d=>!d.sec)){ tbl.replaceChildren(); const c=tbl.createCaption(); c.textContent='Satırlar filtresinden en az bir satır ya da hazır görünüm seçin.'; return; }
+    const thead=document.createElement('thead'); const hr=document.createElement('tr');
+    const h0=document.createElement('th'); h0.className='bk-mcol'; h0.textContent='Metrik · '+BKF.per(p); hr.append(h0);
+    banks.forEach(([b,gr])=>{ const th=document.createElement('th'); th.className = (b===TOT?'bk-tot ':'')+'bk-click'; th.addEventListener('click',()=>{ S.tb=b; BKF.openTab('banka'); }); const gs=document.createElement('span'); gs.className='bk-grp'; gs.textContent=gr; th.append(gs, document.createTextNode(b===TOT?'Geleneksel 15':b)); hr.append(th); });
+    thead.append(hr);
+    const tb=document.createElement('tbody');
+    BKF.vis().forEach(d=>{
+      const tr=document.createElement('tr');
+      if (d.sec){ tr.className='bk-sec'; const td=document.createElement('td'); td.className='bk-mcol'; td.textContent=d.sec; const td2=document.createElement('td'); td2.colSpan=banks.length; tr.append(td,td2); tb.append(tr); return; }
+      const td0=BKF.labelCell(d); tr.append(td0);
+      // sıralama renklendirmesi (toplam hariç)
+      const vals=cols.map(([b])=>{ const r=BKF.get(I,b,p,d.m); return r&&r.deger!=null?{b,v:r.deger}:null; }).filter(Boolean);
+      const good=new Set(), bad=new Set();
+      const k = vals.length>=6 ? 3 : (vals.length>=3 ? 1 : 0);
+      if (d.dir && k){ vals.sort((a,c)=>(c.v-a.v)*d.dir); vals.slice(0,k).forEach(x=>good.add(x.b)); vals.slice(-k).forEach(x=>bad.add(x.b)); }
+      banks.forEach(([b])=>{
+        const td=document.createElement('td'); if(b===TOT) td.classList.add('bk-tot');
+        const r=BKF.get(I,b,p,d.m);
+        if(good.has(b)) td.classList.add('bk-good'); if(bad.has(b)) td.classList.add('bk-bad');
+        const v=document.createElement('span'); v.textContent=BKF.val(r?r.deger:null,d.u); if(!r||r.deger==null) v.className='bk-na';
+        if(r) BKF.mark(v,b,p,d.m,'deger');
+        td.append(v);
+        if (w){ const dl=document.createElement('span'); const dv=r?r[w]:null; dl.className='bk-d '+BKF.cls(dv, d.u==='mlr'||d.u==='mn' ? (d.dir>0?1:(d.dir<0?-1:0)) : d.dir); dl.textContent=BKF.delta(dv,d.u); if(r) BKF.mark(dl,b,p,d.m,w); td.append(dl); }
+        tr.append(td);
+      });
+      tb.append(tr);
+    });
+    tbl.replaceChildren(thead,tb);
+  });
+
+  // Büyüme radarı
+  const sigThr=u=> (u==='mlr'||u==='mn') ? 5 : (u==='bp'?5:0.5);
+  dash.draw('radar', el=>{
+    const g=dash.data('banks');
+    if (g.status==='error'){ el.textContent='Veri yüklenemedi.'; return; }
+    const I=BKF.ready(); if(!I){ el.textContent='—'; return; }
+    const p=S.donem, m=S.rm, w=S.rp, u=BKF.unitOf(m);
+    const ref=BKF.get(I,TOT,p,m); const refv=ref?ref[w]:null;
+    const data=[...I.banks.entries()].filter(([b,gr])=>b!==TOT && BKF.rgOk(b,gr)).map(([b])=>BKF.get(I,b,p,m)).filter(r=>r && r[w]!=null).map(r=>({b:r.banka,v:r[w],cur:r.deger})).sort((a,c)=>c.v-a.v);
+    el.replaceChildren();
+    if(!data.length){ const pmsg=document.createElement('p'); pmsg.className='bk-note'; pmsg.textContent='Bu dönem ve pencere için değişim verisi yok (ilk dönemler için geçmiş veri bulunmuyor).'; el.append(pmsg); return; }
+    const W=Math.max(el.clientWidth||600,320), rowH=26, mt=26, mb=18;
+    const H=mt+mb+data.length*rowH;
+    const svg=d3.select(el).append('svg').attr('width',W).attr('height',H).attr('role','img')
+      .attr('aria-label', BKF.winLabel(w)+' '+m+' değişimine göre bankalar, en yüksekten en düşüğe');
+    const tmp=svg.append('text').text('Ziraat Dinamik  '); let ml=(tmp.node().getComputedTextLength()||110)+14; tmp.remove();
+    data.forEach(dd=>{ const t=svg.append('text').text(dd.b); ml=Math.max(ml,(t.node().getComputedTextLength()||0)+14); t.remove(); });
+    const mr=80;
+    const lo=Math.min(0,d3.min(data,d=>d.v), refv??0), hi=Math.max(0,d3.max(data,d=>d.v), refv??0);
+    const x=d3.scaleLinear().domain([lo,hi]).nice().range([ml,W-mr]);
+    const y=d3.scaleBand().domain(data.map(d=>d.b)).range([mt,H-mb]).padding(0.25);
+    svg.append('g').attr('transform','translate(0,'+mt+')').call(d3.axisTop(x).ticks(Math.max(2,Math.floor((W-ml-mr)/90))).tickFormat(t=>BKF.nf(t,Math.abs(hi-lo)<5?1:0))).call(gg=>{gg.select('.domain').remove(); gg.selectAll('line').attr('y2',H-mt-mb).style('stroke','var(--cds-chart-grid)');});
+    svg.append('line').attr('x1',x(0)).attr('x2',x(0)).attr('y1',mt).attr('y2',H-mb).style('stroke','var(--cds-chart-axis)');
+    const thr=sigThr(u), dir=BKF.dirOf(m);
+    const color=d=>{ if(refv==null) return dash.colors[0]; if(d.v>refv+thr) return 'var(--cds-chart-status-critical)'; if(d.v>refv) return dash.colors[0]; return 'var(--cds-chart-muted)'; };
+    const tip=document.createElement('div'); tip.className='bk-tip'; el.parentElement && el.append(tip);
+    svg.append('g').selectAll('rect').data(data).join('rect')
+      .attr('x',d=>Math.min(x(0),x(d.v))).attr('width',d=>Math.max(1,Math.abs(x(d.v)-x(0)))).attr('y',d=>y(d.b)).attr('height',y.bandwidth()).attr('rx',2)
+      .style('fill',color)
+      .on('mousemove',(ev,d)=>{ tip.style.display='block'; tip.textContent=d.b+': '+BKF.delta(d.v,u)+' '+BKF.winLabel(w)+' · '+BKF.per(p)+' değeri '+BKF.val(d.cur,u); const bx=el.getBoundingClientRect(); tip.style.left=Math.min(ev.clientX-bx.left+12, bx.width-220)+'px'; tip.style.top=(ev.clientY-bx.top+10)+'px'; })
+      .on('mouseleave',()=>{ tip.style.display='none'; });
+    svg.append('g').selectAll('text').data(data).join('text').attr('x',ml-8).attr('y',d=>y(d.b)+y.bandwidth()/2).attr('dy','0.35em').attr('text-anchor','end').text(d=>d.b);
+    svg.append('g').selectAll('text').data(data).join('text').attr('x',d=>x(Math.max(0,d.v))+5).attr('y',d=>y(d.b)+y.bandwidth()/2).attr('dy','0.35em').style('fill','var(--color-fg)').text(d=>BKF.delta(d.v,u));
+    if(refv!=null){
+      svg.append('line').attr('x1',x(refv)).attr('x2',x(refv)).attr('y1',mt-4).attr('y2',H-mb).style('stroke','var(--cds-chart-reference)').style('stroke-dasharray','4 3').style('stroke-width',1.5);
+      svg.append('text').attr('x',x(refv)).attr('y',H-4).attr('text-anchor','middle').text('Toplam '+BKF.delta(refv,u));
+    }
+  });
+  dash.draw('sw0', el=>{ el.style.background=dash.colors[0]; });
+
+  // Otomatik öne çıkanlar
+  const HL=['kredi','mevduat','vadesiz','rwa','asama2','npl','nfg','net_kar','ucret_kom','reklam','vadesiz_orani','asama2_pay','npl_orani','spread_puan','syr','roe'];
+  dash.draw('onecikan', tbl=>{
+    const I=BKF.ready(); if(!I){ tbl.replaceChildren(); return; }
+    const p=S.donem, w=S.rp;
+    const lab=m=>{ const li=document.querySelector('#bk-metrikler li[data-m="'+m+'"]'); return li?li.textContent.trim():m; };
+    const thead=document.createElement('thead'); const hr=document.createElement('tr');
+    ['Metrik · '+BKF.per(p)+' · '+BKF.winLabel(w),'Geleneksel 15 toplam','1.','2.','3.'].forEach((t,i)=>{ const th=document.createElement('th'); th.textContent=t; if(i===0) th.className='bk-mcol'; hr.append(th); });
+    thead.append(hr); const tb=document.createElement('tbody');
+    HL.forEach(m=>{
+      const u=BKF.unitOf(m), tr=document.createElement('tr');
+      const td0=document.createElement('td'); td0.className='bk-mcol'; td0.textContent=lab(m); tr.append(td0);
+      const ref=BKF.get(I,TOT,p,m); const refv=ref?ref[w]:null;
+      const tdr=document.createElement('td'); tdr.textContent=BKF.delta(refv,u); if(ref) BKF.mark(tdr,TOT,p,m,w); tr.append(tdr);
+      const top=[...I.banks.entries()].filter(([b,gr])=>b!==TOT && BKF.rgOk(b,gr)).map(([b])=>BKF.get(I,b,p,m)).filter(r=>r&&r[w]!=null).sort((a,c)=>c[w]-a[w]).slice(0,3);
+      for(let i=0;i<3;i++){
+        const td=document.createElement('td'); const r=top[i];
+        if(!r){ td.textContent='—'; td.className='bk-na'; tr.append(td); continue; }
+        const nm=document.createElement('span'); nm.textContent=r.banka+' ';
+        const vv=document.createElement('span'); vv.textContent=BKF.delta(r[w],u); BKF.mark(vv,r.banka,p,m,w);
+        if(refv!=null && r[w]>refv+sigThr(u)) td.classList.add('bk-strong');
+        td.append(nm,vv); tr.append(td);
+      }
+      tb.append(tr);
+    });
+    tbl.replaceChildren(thead,tb);
+  });
+
+  // Tek banka · dönemler
+  BKF.size=(I,b)=>{ for(let i=I.periods.length-1;i>=0;i--){ const r=BKF.get(I,b,I.periods[i],'aktif'); if(r&&r.deger!=null) return r.deger; } return 0; };
+  BKF.tbBank=I=>{ const names=[...I.banks.keys()]; if(!S.tb || !names.includes(S.tb)) S.tb = names.includes('TEB') ? 'TEB' : names[0]; return S.tb; };
+  BKF.tbLast=(I,b)=>{ for(let i=I.periods.length-1;i>=0;i--){ const r=BKF.get(I,b,I.periods[i],'aktif'); if(r&&r.deger!=null) return I.periods[i]; } return I.periods[I.periods.length-1]; };
+  dash.draw('tekbanka-sec', sel=>{ const I=BKF.ready(); if(!I){ sel.replaceChildren(); return; } const b0=BKF.tbBank(I);
+    const grp=g=>{ const og=document.createElement('optgroup'); og.label=g; [...I.banks.entries()].filter(([b,gr])=>gr===g).sort((a,c)=>BKF.size(I,c[0])-BKF.size(I,a[0])).forEach(([b])=>og.append(new Option(b,b))); return og; };
+    sel.replaceChildren(grp('Geleneksel'), grp('Dijital'), grp('Toplam'));
+    sel.value=b0; sel.onchange=()=>{ S.tb=sel.value; BKF.redraw(); }; });
+  dash.draw('tb-ad', el=>{ const I=BKF.ready(); el.textContent = I ? BKF.tbBank(I) : '—'; });
+  dash.draw('tb-donem', el=>{ const I=BKF.ready(); el.textContent = I ? BKF.per(BKF.tbLast(I,BKF.tbBank(I))) : '—'; });
+  dash.draw('tbv', el=>{ const I=BKF.ready(); if(!I){ el.textContent='—'; return; }
+    const b=BKF.tbBank(I), p=BKF.tbLast(I,b), m=el.dataset.m, f=el.dataset.f, u=BKF.unitOf(m); const r=BKF.get(I,b,p,m);
+    el.textContent = f==='deger' ? BKF.val(r?r.deger:null,u) : BKF.delta(r?r[f]:null,u);
+    if(r){ BKF.mark(el,b,p,m,f); el.className = f==='deger' ? '' : BKF.cls(r[f], u==='mlr'||u==='mn' ? 0 : BKF.dirOf(m)); } });
+  dash.draw('tekbanka-tablo', tbl=>{
+    const g=dash.data('banks');
+    if (g.status==='error'){ tbl.replaceChildren(); const c=tbl.createCaption(); c.textContent='Veri yüklenemedi.'; return; }
+    const I=BKF.ready(); if(!I){ tbl.replaceChildren(); return; }
+    const b=BKF.tbBank(I), w=S.tkarsi;
+    const pers=I.periods.filter(p=>BKF.get(I,b,p,'aktif'));
+    if(!BKF.vis().some(d=>!d.sec)){ tbl.replaceChildren(); const c=tbl.createCaption(); c.textContent='Satırlar filtresinden en az bir satır ya da hazır görünüm seçin.'; return; }
+    const thead=document.createElement('thead'); const hr=document.createElement('tr');
+    const h0=document.createElement('th'); h0.className='bk-mcol'; h0.textContent=b; hr.append(h0);
+    pers.forEach(p=>{ const th=document.createElement('th'); th.textContent=BKF.per(p); hr.append(th); });
+    const ht=document.createElement('th'); ht.textContent='Seyir'; hr.append(ht); thead.append(hr);
+    const tb=document.createElement('tbody');
+    BKF.vis().forEach(d=>{
+      const tr=document.createElement('tr');
+      if (d.sec){ tr.className='bk-sec'; const td=document.createElement('td'); td.className='bk-mcol'; td.textContent=d.sec; const td2=document.createElement('td'); td2.colSpan=pers.length+1; tr.append(td,td2); tb.append(tr); return; }
+      const td0=BKF.labelCell(d); tr.append(td0);
+      const series=[];
+      pers.forEach((p,i)=>{
+        const td=document.createElement('td'); const r=BKF.get(I,b,p,d.m);
+        const v=document.createElement('span'); v.textContent=BKF.val(r?r.deger:null,d.u); if(!r||r.deger==null) v.className='bk-na'; if(r) BKF.mark(v,b,p,d.m,'deger'); td.append(v);
+        if (w){ const dl=document.createElement('span'); const dv=r?r[w]:null; dl.className='bk-d '+BKF.cls(dv, d.u==='mlr'||d.u==='mn' ? (d.dir>0?1:(d.dir<0?-1:0)) : d.dir); dl.textContent=BKF.delta(dv,d.u); if(r) BKF.mark(dl,b,p,d.m,w); td.append(dl); }
+        if(r && r.deger!=null) series.push({i, v:r.deger});
+        tr.append(td);
+      });
+      const tdS=document.createElement('td'); tdS.setAttribute('data-source','banks');
+      if (series.length>=2){
+        const Wd=96, Hd=24, x=d3.scaleLinear().domain([0,pers.length-1]).range([3,Wd-4]), ext=d3.extent(series,s=>s.v);
+        const y=d3.scaleLinear().domain(ext[0]===ext[1]?[ext[0]-1,ext[1]+1]:ext).range([Hd-3,3]);
+        const svg=d3.select(tdS).append('svg').attr('class','bk-spark').attr('width',Wd).attr('height',Hd).attr('role','img').attr('aria-label',d.label+' seyri, '+BKF.per(pers[series[0].i])+' – '+BKF.per(pers[series[series.length-1].i]));
+        svg.append('path').attr('d',d3.line().x(s=>x(s.i)).y(s=>y(s.v))(series)).style('fill','none').style('stroke',dash.colors[0]).style('stroke-width',1.5);
+        const last=series[series.length-1]; svg.append('circle').attr('cx',x(last.i)).attr('cy',y(last.v)).attr('r',2.5).style('fill',dash.colors[0]);
+      } else { tdS.textContent='—'; tdS.classList.add('bk-na'); }
+      tr.append(tdS); tb.append(tr);
+    });
+    tbl.replaceChildren(thead,tb);
+  });
+
+  // Sekmeler
+  const TABS=['karsilastirma','banka'];
+  BKF.openTab=id=>{
+    document.querySelectorAll('.bk-tab').forEach(sec=>{ sec.hidden = sec.id!==id; });
+    document.querySelectorAll('.bk-tabs [data-tab]').forEach(btn=>{ const on=btn.dataset.tab===id; btn.setAttribute('aria-selected', on?'true':'false'); btn.classList.toggle('bk-tab-on', on); });
+    try{ dash.setLink(id); }catch(e){}
+    BKF.redraw();
+  };
+  document.querySelectorAll('.bk-tabs [data-tab]').forEach(btn=>btn.addEventListener('click',()=>BKF.openTab(btn.dataset.tab)));
+  { const h=(location.hash||'').slice(1); if(TABS.includes(h) && h!=='karsilastirma') BKF.openTab(h); }
+  window.addEventListener('beforeprint',()=>{ document.querySelectorAll('.bk-tab').forEach(s=>{ s.hidden=false; }); BKF.redraw(); });
+  window.addEventListener('afterprint',()=>{ const on=document.querySelector('.bk-tabs [aria-selected="true"]'); BKF.openTab(on?on.dataset.tab:'karsilastirma'); });
+})();
+
+</script>
+<script>document.addEventListener("DOMContentLoaded",function(){ dash._runAll(); });</script>
+</body>
+</html>
