@@ -111,7 +111,7 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 <div class="bk">
   <header>
     <h1>Banka karşılaştırma panosu</h1>
-    <p class="bk-sub">Konsolide olmayan (solo) bağımsız denetim / sınırlı denetim raporları · tutarlar milyar TL (reklam milyon TL) · kaynak: TBB Veri Sistemi, TOM Katılım ve Hayat Finans için KAP</p>
+    <p class="bk-sub">Konsolide olmayan (solo) bağımsız denetim / sınırlı denetim raporları · tutarlar milyar TL (reklam milyon TL) · kaynak: TBB Veri Sistemi (Eyl-24 – Haz-26); Eyl-26 ile TOM Katılım ve Hayat Finans için bankaların kendi solo raporları</p>
     <p class="bk-lead"><b data-draw="ld-donem" class="dash-skeleton">—</b> itibarıyla geleneksel 15 bankanın toplamında kredi büyümesi son 3 ayda <b data-draw="ld-kredi">—</b>, mevduat büyümesi <b data-draw="ld-mevduat">—</b>; NPL oranı <b data-draw="ld-npl">—</b>, SYR <b data-draw="ld-syr">—</b>. Son 3 ayda krediyi en hızlı büyüten geleneksel banka <b data-draw="ld-lider">—</b> (<b data-draw="ld-lider-v">—</b>), vadesiz oranını en çok artıran <b data-draw="ld-vad">—</b> (<b data-draw="ld-vad-v">—</b>).</p>
   </header>
 
@@ -379,8 +379,8 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
   <details>
     <summary>Tanımlar, kaynak ve notlar</summary>
     <dl>
-      <dt>Kaynak</dt><dd>TBB Veri Sistemi, "TFRS9-SOLO Bankalarca kamuya açıklanacak finansal tablolar" (bankaların konsolide olmayan bağımsız denetim / sınırlı denetim raporlarındaki bilanço, gelir tablosu ve dipnotlar). TOM Katılım ve Hayat Finans TBB üyesi olmadığından 30.06.2026 solo raporlarından (KAP) alındı; bu iki banka için yalnızca Ara-25 ve Haz-26 var.</dd>
-      <dt>Eylül 2026</dt><dd>TBB Veri Sistemi'nde en son dönem Haziran 2026. Eylül 2026 solo raporlar KAP'ta yayımlandı ama TBB'ye henüz yüklenmedi; panoda bu yüzden yok.</dd>
+      <dt>Kaynak</dt><dd>TBB Veri Sistemi, "TFRS9-SOLO Bankalarca kamuya açıklanacak finansal tablolar" (bankaların konsolide olmayan bağımsız denetim / sınırlı denetim raporlarındaki bilanço, gelir tablosu ve dipnotlar). TOM Katılım ve Hayat Finans TBB üyesi olmadığından kendi solo raporlarından (KAP / banka sitesi) alındı; TOM için Ara-25 ve Haz-26, Hayat Finans için Ara-25, Haz-26 ve Eyl-26 var.</dd>
+      <dt>Eylül 2026</dt><dd>TBB Veri Sistemi Eylül 2026'yı henüz yüklemedi (son dönem Haziran 2026). Eyl-26 kolonu bu yüzden 19 bankanın kendi 30.09.2026 solo sınırlı denetim raporlarından (KAP eki ya da yatırımcı ilişkileri PDF'i) aynı kalem tanımlarıyla derlendi; her bankada brüt krediler = Aşama 1 + Aşama 2 + donuk alacak eşitliği ve Haziran'a göre değişimin makullüğü kontrol edildi. TOM Katılım'ın Eylül raporuna ulaşılamadı (KAP 29.11.2026'da yanıt vermedi), bu banka Eyl-26'da görünmez. Raporda bulunamayan birkaç kalem boş bırakıldı (ör. Colendi çekirdek sermaye oranı ve tampon gereksinimi). TBB Eylül'ü yayımladığında bu kolon TBB verisiyle değiştirilebilir.</dd>
       <dt>Brüt krediler</dt><dd>İtfa edilmiş maliyetle ölçülen krediler (Aşama 3 dahil, karşılık düşülmeden).</dd>
       <dt>Vadesiz mevduat oranı</dt><dd>Mevduat dipnotundaki tüm vadesiz kalemler (tasarruf, DTH, ticari, resmi, diğer, kıymetli maden, bankalar) / dipnottaki toplam mevduat.</dd>
       <dt>NPL</dt><dd>Donuk alacak hareket tablosundaki III, IV ve V. grup dönem sonu bakiyeleri toplamı. NPL oranı = NPL / brüt krediler. Karşılık oranı = bu grupların karşılıkları / NPL.</dd>
@@ -401,7 +401,7 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
   </details>
 </div>
 
-<p class="bk-footer">Veri: TBB Veri Sistemi (konsolide olmayan finansal tablolar ve dipnotlar), TOM Katılım ve Hayat Finans için KAP. Son veri dönemi: Haziran 2026 · Hazırlanma: 27.11.2026. Tutarlar bankaların kamuya açıkladığı raporlardan alınmıştır.</p>
+<p class="bk-footer">Veri: TBB Veri Sistemi (konsolide olmayan finansal tablolar ve dipnotlar, Eyl-24 – Haz-26); Eyl-26 ile TOM Katılım ve Hayat Finans için bankaların kendi solo raporları. Son veri dönemi: Eylül 2026 (TOM Katılım hariç) · Güncelleme: 29.11.2026. Tutarlar bankaların kamuya açıkladığı raporlardan alınmıştır.</p>
 </div>
 <script src="d3.min.js"></script>
 <script>

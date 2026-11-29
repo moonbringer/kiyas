@@ -3,7 +3,7 @@
 15 geleneksel ve 5 dijital bankanın konsolide olmayan (solo) finansallarını çeyreklik karşılaştıran statik pano.
 
 - **Bankalar karşılaştırması:** çeyrek seçimi, çoklu banka seçimi, satır seçimi (hazır görünümler + arama), açılır kırılımlar, büyüme radarı ve otomatik öne çıkanlar.
-- **Tek banka · dönemler:** seçilen bankanın tüm kalemlerinin Eyl-24 – Haz-26 seyri.
+- **Tek banka · dönemler:** seçilen bankanın tüm kalemlerinin Eyl-24 – Eyl-26 seyri.
 
 ## Dosyalar
 | Dosya | Ne işe yarar |
@@ -13,7 +13,7 @@
 | `d3.min.js` | Grafik kütüphanesi (D3 v7, ISC lisansı) |
 
 ## Veri
-Kaynak: TBB Veri Sistemi – "TFRS9-SOLO Bankalarca kamuya açıklanacak finansal tablolar"; TOM Katılım ve Hayat Finans için KAP'taki 30.06.2026 solo raporları. Son dönem: Haziran 2026.
+Kaynak: TBB Veri Sistemi – "TFRS9-SOLO Bankalarca kamuya açıklanacak finansal tablolar" (Eyl-24 – Haz-26). Eylül 2026 TBB'de henüz olmadığı için 19 bankanın kendi 30.09.2026 solo raporlarından (KAP eki / yatırımcı ilişkileri PDF'i) derlendi; TOM Katılım'ın Eylül raporuna ulaşılamadı. TOM Katılım ve Hayat Finans'ın diğer dönemleri de kendi solo raporlarından. Son dönem: Eylül 2026.
 
 ## Güncelleme
 Yeni çeyrek geldiğinde yalnızca `banks.json` dosyasını aynı adla yeniden yükleyin; sayfa kendiliğinden yeni dönemi gösterir.
